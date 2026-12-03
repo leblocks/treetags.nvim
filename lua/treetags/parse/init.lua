@@ -159,6 +159,11 @@ M.__parse_file = function(file_path, filtered_kinds, buffered_writer)
                     visited[id .. name] = true
                 end
 
+                -- handle special characters in name
+                if name:match('[()]') then
+                    name = '"' .. name .. '"'
+                end
+
                 b_wr:add_to_buffer('definitions', {
                     path_id = path_id,
                     kind = kind,

@@ -58,4 +58,15 @@ describe('treetags.parse', function()
             assert(row.kind ~= 'var')
         end
     end)
+
+    it('__parse_file populates db - texpresso bug', function()
+        database.__drop_db()
+        local writer = BufferedWriter:new(database.__get_db(), 1)
+        parse.__parse_file('test/sources/texpresso.bug.lua', nil, writer)
+
+        local db = database.__get_db()
+        local rows = db:eval('SELECT * FROM definitions WHERE name GLOB "*texpresso*" ')
+
+        assert(#rows == 1)
+    end)
 end)
