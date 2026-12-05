@@ -167,8 +167,7 @@ describe('treetags', function()
 
         local files = require('treetags').get_all_parsed_files()
         assert(#files > 0)
-        assert(files[1].path == 'LICENSE')
-        assert(files[2].path == 'README.md')
+        assert(files[1].path == 'lua/treetags/database/buffer.lua')
     end)
 
     it('get_all_parsed_files_by_name_glob - happy path', function()
@@ -178,8 +177,8 @@ describe('treetags', function()
             return not vim.g.treetags_processing
         end)
 
-        local files = require('treetags').get_parsed_files_by_name_glob('RE')
+        local files = require('treetags').get_parsed_files_by_name_glob('fer.lua')
         assert(#files == 1)
-        assert(files[1].path == 'README.md')
+        assert(files[1].path == 'lua/treetags/database/buffer.lua')
     end)
 end)

@@ -64,4 +64,14 @@ M.__escape_ansi = function(string)
     return result
 end
 
+M.__contains = function(entries, entry)
+    for _, v in ipairs(entries or {}) do
+        if v == entry then
+            return true
+        end
+    end
+
+    return false
+end
+
 return M

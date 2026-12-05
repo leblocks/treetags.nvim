@@ -176,4 +176,18 @@ describe('utils', function()
 
         assert(calls == 1)
     end)
+
+    it('__contains - happy path', function()
+        local dummy = { 'banana', 'apple' }
+        assert(utils.__contains(dummy, 'apple'))
+        assert(not utils.__contains(dummy, 'meow'))
+    end)
+
+    it('__contains - nill entries', function()
+        assert(not utils.__contains(nil, 'apple'))
+    end)
+
+    it('__contains - empty entries', function()
+        assert(not utils.__contains({}, 'apple'))
+    end)
 end)

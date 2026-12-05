@@ -45,10 +45,13 @@ M.__init_database = function(params)
     local start = os.time()
     local counter = 0
     local writer = BufferedWriter:new(database.__get_db(), buffer_size)
+    local last_commit = history.__get_last_parsed_commit()
 
     local files
 
-    if incremental then
+    -- do not drop by file name if there is no history
+    -- in that case __get_changed_source_files will return all files
+    if incremental and last_commit ~= '' then
         local changed_files = parse.__get_changed_source_files(nil, extensions)
         utils.__scheduled_iteration(changed_files, function(_, file, _)
             utils.__log('dropping ' .. file, '', vim.log.levels.DEBUG)
