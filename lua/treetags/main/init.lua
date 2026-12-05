@@ -49,10 +49,11 @@ M.__init_database = function(params)
     local files
 
     if incremental then
-        for _, file in ipairs(parse.__get_changed_source_files(nil, extensions)) do
+        local changed_files = parse.__get_changed_source_files(nil, extensions)
+        utils.__scheduled_iteration(changed_files, function(_, file, _)
             utils.__log('dropping ' .. file, '', vim.log.levels.DEBUG)
             database.__drop_by_path(file)
-        end
+        end)
 
         -- 'd' filter out files that were deleted
         -- so we won't try to reparse those
