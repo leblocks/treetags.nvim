@@ -181,4 +181,20 @@ describe('treetags', function()
         assert(#files == 1)
         assert(files[1].path == 'lua/treetags/database/buffer.lua')
     end)
+
+    it('init_databse - by paths kinds_filter works', function()
+        -- TODO
+    end)
+
+    it('init_databse - by paths extensions ignored', function()
+        -- TODO
+    end)
+
+    it('init_databse - by paths null defaults to other options', function()
+        -- TODO
+    end)
+
+    it('init_databse - by paths {} defaults to other options', function()
+        -- TODO
+    end)
 end)

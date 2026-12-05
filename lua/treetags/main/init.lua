@@ -4,6 +4,8 @@
 ---@field kinds_filter? string[] Definition kinds to exclude; empty stores every kind.
 ---@field buffer_size? number Entries to buffer before flushing to the database; defaults to 1000.
 ---@field incremental? boolean Incrementally reparse changed Git-tracked files.
+--- AGENT TODO review following comment
+---@field paths? string[] List with explicit paths to parse, if passed extensions and incremental are ignored.
 
 ---An indexed Tree-sitter definition.
 ---@class Treetag
@@ -41,17 +43,28 @@ M.__init_database = function(params)
     local kinds_filter = params.kinds_filter or {}
     local buffer_size = params.buffer_size or 1000
     local incremental = params.incremental or false
+    local paths = params.paths or {}
 
     local start = os.time()
     local counter = 0
     local writer = BufferedWriter:new(database.__get_db(), buffer_size)
     local last_commit = history.__get_last_parsed_commit()
 
-    local files
+    local files = {}
 
-    -- do not drop by file name if there is no history
-    -- in that case __get_changed_source_files will return all files
-    if incremental and last_commit ~= '' then
+    if #paths > 0 then
+        -- normalize input
+        for _, path in ipairs(paths) do
+            table.insert(files, vim.fs.normalize(path))
+        end
+
+        utils.__scheduled_iteration(files, function(_, file, _)
+            utils.__log('dropping ' .. file, '', vim.log.levels.DEBUG)
+            database.__drop_by_path(file)
+        end)
+    elseif incremental and last_commit ~= '' then
+        -- do not drop by file name if there is no history
+        -- in that case __get_changed_source_files will return all files
         local changed_files = parse.__get_changed_source_files(nil, extensions)
         utils.__scheduled_iteration(changed_files, function(_, file, _)
             utils.__log('dropping ' .. file, '', vim.log.levels.DEBUG)
