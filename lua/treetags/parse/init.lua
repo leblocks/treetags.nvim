@@ -58,24 +58,21 @@ M.__get_parser_name = function(filename)
     return vim.treesitter.language.get_lang(filetype) or filetype
 end
 
-M.__parse_tree = function(file_path, callback, buffered_writer)
-    local db = database.__get_db()
-    local file, err = io.open(file_path, 'r')
-    local normalized_path = vim.fs.normalize(file_path)
+-- do not try to parse files that already failed parser lookup
+local failed_extensions = {}
 
-    if not file then
-        utils.__log('error opening ' .. file_path .. ' error: ' .. err, nil, vim.log.levels.DEBUG)
+M.__parse_tree = function(file_path, callback, buffered_writer)
+    local parser_name = M.__get_parser_name(file_path)
+    local extension = vim.fs.ext(file_path)
+
+    if utils.__contains(failed_extensions, extension) then
+        utils.__log('skipping file extension: ' .. extension, nil, vim.log.levels.TRACE)
         return
     end
 
-    local _, id = db:insert('files', { path = normalized_path })
-
-    local file_content = file:read('*a')
-    local parser_name = M.__get_parser_name(file_path)
-
     if not parser_name then
         utils.__log('error finding parser name for file: ' .. file_path, nil, vim.log.levels.DEBUG)
-        file:close()
+        table.insert(failed_extensions, extension)
         return
     end
 
@@ -85,10 +82,21 @@ M.__parse_tree = function(file_path, callback, buffered_writer)
             nil,
             vim.log.levels.DEBUG
         )
-        file:close()
+        table.insert(failed_extensions, extension)
         return
     end
 
+    -- open file and add it to db only after finding correct parser
+    local file, err = io.open(file_path, 'r')
+
+    if not file then
+        utils.__log('error opening ' .. file_path .. ' error: ' .. err, nil, vim.log.levels.DEBUG)
+        return
+    end
+
+    local db = database.__get_db()
+    local _, id = db:insert('files', { path = vim.fs.normalize(file_path) })
+    local file_content = file:read('*a')
     local parser = vim.treesitter.get_string_parser(file_content, parser_name, { error = false })
 
     if not parser then
@@ -97,6 +105,7 @@ M.__parse_tree = function(file_path, callback, buffered_writer)
             nil,
             vim.log.levels.DEBUG
         )
+        table.insert(failed_extensions, extension)
         file:close()
         return
     end
@@ -109,6 +118,7 @@ M.__parse_tree = function(file_path, callback, buffered_writer)
             nil,
             vim.log.levels.DEBUG
         )
+        table.insert(failed_extensions, extension)
         file:close()
         return
     end
