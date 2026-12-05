@@ -161,6 +161,7 @@ they do not wait or queue a retry.
 
 These are the defaults:
 
+AGENT TODO update example and documentaion (vimdoc aswell) with info about _paths_ field
 ```lua
 require('treetags').init_database({
     extensions = {},
