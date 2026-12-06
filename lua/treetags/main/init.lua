@@ -79,16 +79,17 @@ M.__init_database = function(params)
         database.__drop_db()
     end
 
-    -- store new entry in parsing history
-    local current_commit = parse_utils.__get_commit_hash()
-    history.__add_parse_history_entry(current_commit)
-
     local finish = function()
         writer:flush()
         utils.__log('creating indexes')
         database.__create_indexes()
+        -- store new entry in parsing history
+        local current_commit = parse_utils.__get_commit_hash()
+        history.__add_parse_history_entry(current_commit)
+
         local elapsed = os.difftime(os.time(), start)
         utils.__log('finished processing files ' .. elapsed .. 's elapsed')
+
         vim.g.treetags_processing = false
     end
 
