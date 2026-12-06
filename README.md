@@ -161,13 +161,13 @@ they do not wait or queue a retry.
 
 These are the defaults:
 
-AGENT TODO update example and documentaion (vimdoc aswell) with info about _paths_ field
 ```lua
 require('treetags').init_database({
     extensions = {},
     kinds_filter = {},
     buffer_size = 1000,
     incremental = false,
+    paths = {},
 })
 ```
 
@@ -177,6 +177,7 @@ require('treetags').init_database({
 | `kinds_filter` | Deny-list of definition kinds. Empty means store every captured kind. |
 | `buffer_size` | Number of definitions accumulated before a batch insert. |
 | `incremental` | When true, reparse changed Git-tracked files since the previous index instead of scanning all files. Defaults to `false`. |
+| `paths` | Explicit list of relative file paths to drop and reparse in the existing index. When non-empty, `extensions` and `incremental` are ignored; `kinds_filter` and `buffer_size` still apply. |
 
 Incremental indexing uses the most recently recorded Git commit as its baseline.
 On the first incremental run, or when no Git history is available, it indexes
@@ -195,6 +196,14 @@ For example, index only Lua, JavaScript, and C# files, excluding `var` captures:
 require('treetags').init_database({
     extensions = { 'lua', 'js', 'cs' },
     kinds_filter = { 'var' },
+})
+```
+
+Or drop and reparse specific files in the existing index:
+
+```lua
+require('treetags').init_database({
+    paths = { 'lua/example.lua', 'test/example_spec.lua' },
 })
 ```
 

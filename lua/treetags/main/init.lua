@@ -4,8 +4,7 @@
 ---@field kinds_filter? string[] Definition kinds to exclude; empty stores every kind.
 ---@field buffer_size? number Entries to buffer before flushing to the database; defaults to 1000.
 ---@field incremental? boolean Incrementally reparse changed Git-tracked files.
---- AGENT TODO review following comment
----@field paths? string[] List with explicit paths to parse, if passed extensions and incremental are ignored.
+---@field paths? string[] Explicit paths to drop and reparse; when non-empty, extensions and incremental are ignored.
 
 ---An indexed Tree-sitter definition.
 ---@class Treetag

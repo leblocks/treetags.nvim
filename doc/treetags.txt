@@ -55,6 +55,7 @@ The optional parameters are:
         kinds_filter = { 'var' },
         buffer_size = 1000,
         incremental = false,
+        paths = {},
     })
 <
 
@@ -77,6 +78,12 @@ incremental ~
     Git diff. Keep extensions and kinds_filter unchanged between incremental
     runs; use a full rebuild after changing either option. Defaults to false.
 
+paths ~
+    An explicit list of relative file paths to drop and reparse in the
+    existing index. When non-empty, extensions and incremental are ignored
+    while kinds_filter and buffer_size still apply. Empty or omitted falls
+    back to incremental or fd discovery. Defaults to {}.
+
 Files without a recognized filetype, installed parser, or "locals" query are
 reported and skipped. Stored paths are normalized relative paths. Tree-sitter's
 zero-based row and column values are converted to one-based values.
@@ -87,8 +94,9 @@ API                                                               *treetags-api*
                                                         *treetags.init_database()*
 init_database({params})
     Asynchronously build the current project's index. By default, clear and
-    rebuild it; with incremental=true, update changed Git-tracked files.
-    {params} is the optional table described in |treetags-indexing|.
+    rebuild it; with incremental=true, update changed Git-tracked files, or
+    with non-empty paths, reparse only the specified files. {params} is the
+    optional table described in |treetags-indexing|.
 
                                                       *treetags.get_all_treetags()*
 get_all_treetags()
