@@ -181,4 +181,65 @@ describe('treetags', function()
         assert(#files == 1)
         assert(files[1].path == 'lua/treetags/database/buffer.lua')
     end)
+
+    it('init_databse - by paths kinds_filter works', function()
+        database.__drop_db()
+        require('treetags').init_database({
+            paths = { 'lua/treetags/database/buffer.lua' },
+            kinds_filter = { 'function', 'var' },
+        })
+        vim.wait(5000, function()
+            return not vim.g.treetags_processing
+        end)
+
+        local db = database.__get_db()
+
+        local files = db:eval([[ SELECT * from files ]])
+        assert(#files == 1)
+
+        local rows = db:eval([[ SELECT COUNT(1) FROM definitions WHERE kind = 'function' ]])
+        assert(rows[1]['COUNT(1)'] == 0)
+
+        rows = db:eval([[ SELECT COUNT(1) FROM definitions WHERE kind = 'var' ]])
+        assert(rows[1]['COUNT(1)'] == 0)
+    end)
+
+    it('init_databse - by paths extensions ignored', function()
+        database.__drop_db()
+        require('treetags').init_database({ paths = { 'lua/treetags/database/buffer.lua' }, extensions = { 'cs' } })
+        vim.wait(5000, function()
+            return not vim.g.treetags_processing
+        end)
+
+        local db = database.__get_db()
+        local files = db:eval([[ SELECT * FROM files ]])
+        assert(files[1].path == 'lua/treetags/database/buffer.lua')
+        assert(#files == 1)
+    end)
+
+    it('init_databse - by paths null defaults to other options', function()
+        database.__drop_db()
+        require('treetags').init_database({ paths = nil })
+        vim.wait(5000, function()
+            return not vim.g.treetags_processing
+        end)
+
+        local db = database.__get_db()
+
+        local files = db:eval([[ SELECT * from files ]])
+        assert(#files > 0)
+    end)
+
+    it('init_databse - by paths {} defaults to other options', function()
+        database.__drop_db()
+        require('treetags').init_database({ paths = {} })
+        vim.wait(5000, function()
+            return not vim.g.treetags_processing
+        end)
+
+        local db = database.__get_db()
+
+        local files = db:eval([[ SELECT * from files ]])
+        assert(#files > 0)
+    end)
 end)
