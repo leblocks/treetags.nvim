@@ -184,7 +184,10 @@ describe('treetags', function()
 
     it('init_databse - by paths kinds_filter works', function()
         database.__drop_db()
-        require('treetags').init_database({ paths = { 'lua/treetags/database/buffer.lua' }, kinds_filter = { 'function', 'var' } } )
+        require('treetags').init_database({
+            paths = { 'lua/treetags/database/buffer.lua' },
+            kinds_filter = { 'function', 'var' },
+        })
         vim.wait(5000, function()
             return not vim.g.treetags_processing
         end)
@@ -216,7 +219,7 @@ describe('treetags', function()
 
     it('init_databse - by paths null defaults to other options', function()
         database.__drop_db()
-        require('treetags').init_database({ paths = nil, } )
+        require('treetags').init_database({ paths = nil })
         vim.wait(5000, function()
             return not vim.g.treetags_processing
         end)
@@ -229,7 +232,7 @@ describe('treetags', function()
 
     it('init_databse - by paths {} defaults to other options', function()
         database.__drop_db()
-        require('treetags').init_database({ paths = {}, } )
+        require('treetags').init_database({ paths = {} })
         vim.wait(5000, function()
             return not vim.g.treetags_processing
         end)
