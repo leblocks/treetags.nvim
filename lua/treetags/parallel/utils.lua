@@ -1,7 +1,9 @@
+local utils = require('treetags.main.utils')
 -- this methods are meant for usage only in worker
 
 local M = {}
 
+-- TODO add current folder name as a file marker to make output intput files unique
 local get_worker_file = function(worker_id, name)
     if worker_id == nil or worker_id < 0 then
         error('bad worker id passed "' .. worker_id .. '"')
@@ -15,14 +17,16 @@ local open_file = function(path, mode, callback)
     local file, err = io.open(path, mode)
 
     if not file then
-        error('could not open file ' .. file_path .. ' error: ' .. err)
+        error('could not open file ' .. path .. ' error: ' .. err)
         return
     end
 
     local result = callback(file)
 
     -- make sure file is closed
-    pcall(function() file:close() end, nil)
+    pcall(function()
+        file:close()
+    end, nil)
 
     return result
 end
@@ -60,7 +64,7 @@ M.__get_stream_reader = function(prefix)
         end
         for _, chunk in ipairs(data) do
             if chunk ~= '' then
-                vim.print(string.format('[%s] %s\n', prefix, chunk))
+                utils.__log(string.format('%s \n', chunk), prefix, vim.log.levels.DEBUG)
             end
         end
     end

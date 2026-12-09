@@ -1,24 +1,32 @@
 local utils = require('treetags.parallel.utils')
-local main_utils = require('treetags.main.utils')
 
-local stdin = io.stdin:read('*a')
-local payload = utils.__decode(stdin)
+local os = require('os')
 
-vim.g.treetags_processing = false
-vim.g.treetags_debug_level = vim.log.levels.TRACE
+-- TODO add guards for headless only run
+-- TODO handle failures
+-- TODO put this one inside constants
+local worker_id = tonumber(os.getenv('NEOVIM_TREETAGS_WORKER_ID'))
 
--- TODO temporary example
-for i = 1, #payload.paths do
-    -- do not call regular parse here
-    -- db writes should be done in the original worker caller, worker will only pass
-    -- parsed data back
-    -- main_utils.__log('parsing ' .. payload.paths[i], string.format('[%s] ', payload.id), vim.log.levels.DEBUG)
-    -- main_utils.__log(string.format('processed [%d/%d]', i, #payload.paths), string.format('[%s] ', payload.id), vim.log.levels.DEBUG)
+local input_path = utils.__get_worker_input_file(worker_id)
+local input = utils.__read_payload(input_path)
+
+-- TODO common pattern, wrap!
+local success, err = pcall(vim.fs.rm, input_path)
+if not success then
+    error('failed to clean input file: ' .. input_path .. ' err: ' .. err)
 end
 
--- TODO put 600000 into utils parallel (or constants)
-vim.wait(600000, function()
-    -- TODO make sure we have some kind of timeout if
-    -- some stuff is not processed in a blocking wayt
-    return vim.g.treetags_processing == false
-end)
+local output = {}
+for i = 1, #input do
+    -- TODO do here actual parsing
+    table.insert(output, {
+        path_id = input[i].id,
+        kind = 'test kind',
+        name = input[i].path,
+        row = 1,
+        column = 1,
+    })
+end
+
+local output_path = utils.__get_worker_output_file(worker_id)
+utils.__write_payload(output_path, output)
