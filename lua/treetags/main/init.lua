@@ -5,6 +5,8 @@
 ---@field buffer_size? number Entries to buffer before flushing to the database; defaults to 1000.
 ---@field incremental? boolean Incrementally reparse changed Git-tracked files.
 ---@field paths? string[] Explicit paths to drop and reparse; when non-empty, extensions and incremental are ignored.
+--- AGENT TODO better description
+---@field parallelism? number Number of parallel neovim processes to do parsing; defaults to 4. To disable pass 1.
 
 ---An indexed Tree-sitter definition.
 ---@class Treetag
@@ -27,6 +29,7 @@ local parse = require('treetags.parse')
 local parse_utils = require('treetags.parse.utils')
 local query = require('treetags.database.query')
 local utils = require('treetags.main.utils')
+local parallel = require('treetags.parallel')
 
 local M = {}
 
@@ -43,6 +46,7 @@ M.__init_database = function(params)
     local buffer_size = params.buffer_size or 1000
     local incremental = params.incremental or false
     local paths = params.paths or {}
+    local parallelism = params.parallelism or 4
 
     local start = os.time()
     local counter = 0
@@ -50,6 +54,13 @@ M.__init_database = function(params)
     local last_commit = history.__get_last_parsed_commit()
 
     local files = {}
+
+    -- split into parallelism
+    if parallelism > 1 then
+        -- TODO see if we need to wait here somehow
+        parallel.__parse(parallelism, buffer_size, kinds_filter, extensions)
+        return
+    end
 
     if #paths > 0 then
         -- normalize input

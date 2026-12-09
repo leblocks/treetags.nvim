@@ -190,4 +190,89 @@ describe('utils', function()
     it('__contains - empty entries', function()
         assert(not utils.__contains({}, 'apple'))
     end)
+
+    it('__group - empty or null entries', function()
+        assert(#utils.__group({}, 0) == 0)
+        assert(#utils.__group(nil, 0) == 0)
+    end)
+
+    it('__group - negative length', function()
+        local entries = { 1, 2, 3, 4, 5 }
+        local groups = utils.__group(entries, -1)
+        assert(#groups == 1)
+        assert(#groups[1] == #entries)
+    end)
+
+    it('__group - length is larger than entries size', function()
+        local entries = { 1, 2, 3, 4, 5 }
+        local groups = utils.__group(entries, 10000000000)
+        assert(#groups == 1)
+        assert(#groups[1] == #entries)
+    end)
+
+    it('__group - length is equal to entries size', function()
+        local entries = { 1, 2, 3, 4, 5 }
+        local groups = utils.__group(entries, #entries)
+        assert(#groups == 1)
+        assert(#groups[1] == #entries)
+    end)
+
+    it('__group - happy flow', function()
+        local entries = { 1, 2, 3, 4, 5 }
+        local groups = utils.__group(entries, 2)
+        assert(#groups[1] == 2)
+        assert(groups[1][1] == 1)
+        assert(groups[1][2] == 2)
+        assert(#groups[2] == 2)
+        assert(groups[2][1] == 3)
+        assert(groups[2][2] == 4)
+        assert(#groups[3] == 1)
+        assert(groups[3][1] == 5)
+    end)
+
+    it('__group - happy flow - length 1', function()
+        local entries = { 1, 2, 3, 4, 5 }
+        local groups = utils.__group(entries, 1)
+        assert(#groups == #entries)
+        assert(#groups[1] == 1)
+        assert(groups[1][1] == 1)
+        assert(#groups[2] == 1)
+        assert(groups[2][1] == 2)
+        assert(#groups[3] == 1)
+        assert(groups[3][1] == 3)
+        assert(#groups[4] == 1)
+        assert(groups[4][1] == 4)
+        assert(#groups[5] == 1)
+        assert(groups[5][1] == 5)
+    end)
+
+    it('__batch - happy flow even', function()
+        local entries = {}
+        for i = 1, 100 do
+            table.insert(entries, i)
+        end
+
+        local batches = utils.__batch(entries, 5)
+        assert(#batches == 5)
+        for _, batch in ipairs(batches) do
+            assert(#batch == 20)
+        end
+    end)
+
+    it('__batch - happy flow odd', function()
+        local entries = {}
+        for i = 1, 49 do
+            table.insert(entries, i)
+        end
+
+        local batches = utils.__batch(entries, 5)
+
+        assert(#batches == 6)
+        assert(#batches[1] == 9)
+        assert(#batches[2] == 9)
+        assert(#batches[3] == 9)
+        assert(#batches[4] == 9)
+        assert(#batches[5] == 9)
+        assert(#batches[6] == 4)
+    end)
 end)

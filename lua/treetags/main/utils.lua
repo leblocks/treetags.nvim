@@ -74,4 +74,40 @@ M.__contains = function(entries, entry)
     return false
 end
 
+-- AGENT TODO documentation
+M.__group = function(entries, length)
+    if entries == nil or #entries == 0 then
+        return {}
+    end
+
+    -- default to one batch
+    if length <= 0 or length >= #entries then
+        return { entries }
+    end
+
+    -- do actual batching
+    local batches = {}
+    local j = 1
+
+    while j <= #entries do
+        local batch = {}
+        for _ = 1, length do
+            table.insert(batch, entries[j])
+            j = j + 1
+        end
+        table.insert(batches, batch)
+    end
+
+    return batches
+end
+
+-- AGENT TODO documentation
+M.__batch = function(entries, batch_count)
+    if batch_count > #entries then
+        return { entries }
+    end
+
+    return M.__group(entries, #entries / batch_count)
+end
+
 return M
