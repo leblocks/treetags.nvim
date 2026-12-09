@@ -33,7 +33,16 @@ describe('treetags.parallel.utils', function()
 
     it('__write_payload', function()
         local path = utils.__get_worker_input_file(1)
-        local payload = { 'this is test payload', test = { 'another test' } }
+        local payload = { 'this is a test payload', test = { 'another test' } }
         utils.__write_payload(path, payload)
+    end)
+
+    it('__read_payload', function()
+        local path = utils.__get_worker_input_file(1)
+        local payload = { one = 'this is a test payload', two = { 'another test' } }
+        utils.__write_payload(path, payload)
+        local decoded = utils.__read_payload(path)
+        assert(decoded.one == payload.one)
+        assert(decoded.two[1] == payload.two[1])
     end)
 end)

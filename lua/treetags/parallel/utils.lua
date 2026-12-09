@@ -2,49 +2,54 @@
 
 local M = {}
 
-local TREETAGS_FOLDER = '.treetags.nvim'
-
 local get_worker_file = function(worker_id, name)
     if worker_id == nil or worker_id < 0 then
         error('bad worker id passed "' .. worker_id .. '"')
     end
     -- store files with input\output in the current working directory
     -- under .treetags.nvim folder
-    return vim.fs.joinpath(vim.fn.getcwd(), TREETAGS_FOLDER, name)
+    return vim.fs.joinpath(vim.fn.stdpath('state'), name)
 end
 
-M.__get_worker_input_file = function(worker_id)
-    return get_worker_file(worker_id, string.format('worker_input_%d.bin', worker_id))
-end
-
-M.__get_worker_output_file = function(worker_id)
-    return get_worker_file(worker_id, string.format('worker_output_%d.bin', worker_id))
-end
-
-M.__write_payload = function(file_path, payload)
-    local file, err = io.open(file_path, 'w+b')
+local open_file = function(path, mode, callback)
+    local file, err = io.open(path, mode)
 
     if not file then
         error('could not open file ' .. file_path .. ' error: ' .. err)
         return
     end
 
-    local binary = vim.mpack.encode(payload)
-    file:write(binary)
-    file:flush()
-    file:close()
+    local result = callback(file)
+
+    -- make sure file is closed
+    pcall(function() file:close() end, nil)
+
+    return result
 end
 
-M.__read_payload = function(path, payload)
+M.__get_worker_input_file = function(worker_id)
+    return get_worker_file(worker_id, string.format('treetags_worker_input_%d.bin', worker_id))
 end
 
-
-M.__encode = function(payload)
-    return vim.base64.encode(vim.mpack.encode(payload))
+M.__get_worker_output_file = function(worker_id)
+    return get_worker_file(worker_id, string.format('treetags_worker_output_%d.bin', worker_id))
 end
 
-M.__decode = function(payload)
-    return vim.mpack.decode(vim.base64.decode(payload))
+M.__write_payload = function(file_path, payload)
+    open_file(file_path, 'w+b', function(f)
+        local binary = vim.mpack.encode(payload)
+        f:write(binary)
+        f:flush()
+        f:close()
+    end)
+end
+
+M.__read_payload = function(file_path)
+    return open_file(file_path, 'rb', function(f)
+        local binary = f:read('*a')
+        f:close()
+        return vim.mpack.decode(binary)
+    end)
 end
 
 -- TODO test this one on different OS's
