@@ -6,7 +6,7 @@
 ---@field incremental? boolean Incrementally reparse changed Git-tracked files.
 ---@field paths? string[] Explicit paths to drop and reparse; when non-empty, extensions and incremental are ignored.
 --- AGENT TODO better description
----@field parallelism? number Number of parallel neovim processes to do parsing; defaults to 4. To disable pass 1.
+---@field parallelism? number Number of parallel neovim processes to do parsing; defaults to 1.
 
 ---An indexed Tree-sitter definition.
 ---@class Treetag
@@ -46,7 +46,7 @@ M.__init_database = function(params)
     local buffer_size = params.buffer_size or 1000
     local incremental = params.incremental or false
     local paths = params.paths or {}
-    local parallelism = params.parallelism or 4
+    local parallelism = params.parallelism or 1
 
     local start = os.time()
     local counter = 0
