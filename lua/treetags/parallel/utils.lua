@@ -70,4 +70,6 @@ M.__get_stream_reader = function(prefix)
     end
 end
 
+M.__WORKER_ID_ENV_VARIABLE = 'NEOVIM_TREETAGS_WORKER_ID'
+
 return M

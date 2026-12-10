@@ -35,11 +35,11 @@ M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
 
         local job_id = vim.fn.jobstart(COMMAND, {
             cwd = vim.fn.getcwd(),
-            env = { NEOVIM_TREETAGS_WORKER_ID = worker_id },
+            env = { [utils.__WORKER_ID_ENV_VARIABLE] = worker_id },
             on_stdout = utils.__get_stream_reader(string.format('[stdout][%d]', worker_id)),
             on_stderr = utils.__get_stream_reader(string.format('[stderr][%d]', worker_id)),
             on_exit = function(j, code, event)
-                vim.print(string.format('[exit job=%d code=%d event=%s]', j, code, tostring(event)))
+                main_utils.__log(string.format('[worker finished job=%d code=%d event=%s]', j, code, tostring(event)))
             end,
         })
 
@@ -66,13 +66,7 @@ M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
         local output = utils.__read_payload(path)
 
         for _, entry in ipairs(output) do
-            writer:add_to_buffer('definitions', {
-                path_id = entry.path_id,
-                kind = entry.kind,
-                name = entry.name,
-                row = entry.row + 1,
-                column = entry.column + 1,
-            })
+            writer:add_to_buffer(entry.table_name, entry.row)
             processed = processed + 1
         end
 
@@ -85,8 +79,8 @@ M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
     writer:flush()
     database.__create_indexes()
 
-    -- TODO use __log here
-    print(string.format('processed %d/%d', processed, #files))
+    -- TODO seconds elapsed and parallelism level
+    main_utils.__log(string.format('processed %d/%d', processed, #files))
 end
 
 return M
