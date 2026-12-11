@@ -12,6 +12,7 @@ M.__block_on_processing = function(callback)
     return callback()
 end
 
+-- TODO convert arguments to object
 M.__log = function(message, prefix, level)
     level = level or vim.log.levels.INFO
     prefix = prefix or 'treetags: '

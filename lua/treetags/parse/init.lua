@@ -61,6 +61,8 @@ end
 -- do not try to parse files that already failed parser lookup
 local failed_extensions = {}
 
+-- TODO tests
+-- TODO create new parse tree method that will accept file_path_id and will return result back
 M.__parse_tree = function(file_path, callback, buffered_writer)
     local parser_name = M.__get_parser_name(file_path)
     local extension = vim.fs.ext(file_path)
