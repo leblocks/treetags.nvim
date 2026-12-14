@@ -3,20 +3,35 @@ local database = require('treetags.database')
 local main_utils = require('treetags.main.utils')
 local parse = require('treetags.parse')
 local utils = require('treetags.parallel.utils')
+local data = require('treetags.parallel.worker.io')
+
+vim.g.treetags_debug_level = vim.log.levels.TRACE
 
 local M = {}
 
-local COMMAND = { 'nvim', '--headless', '-c', 'lua require("treetags.parallel.worker")', '-c', 'qall!' }
+local COMMAND = {
+    'nvim',
+    '--headless',
+    '-c',
+    'lua require("treetags.parallel.worker")',
+    '-c',
+    'qall!',
+}
 
+-- TODO pull out methods into parallel/utils
 -- TODO tests once finished
 -- TODO use object as input?
 -- AGENT TODO documentation
 M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
+    local start = os.time()
     local files = parse.__get_source_files(extensions)
     local file_batches = main_utils.__batch(files, parallelism)
 
     main_utils.__log('dropping database')
+
+    -- TODO support here incremental argument (dropping only part of the files)
     database.__drop_db()
+
     local db = database.__get_db()
     local job_ids = {}
     local worker_ids = {}
@@ -30,12 +45,12 @@ M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
             table.insert(worker_input.files, { id = id, path = path })
         end
 
-        local worker_input_file = utils.__get_worker_input_file(worker_id)
-        utils.__write_payload(worker_input_file, worker_input)
+        local worker_input_file = data.__get_worker_input_file(worker_id)
+        data.__write_payload(worker_input_file, worker_input)
 
         local job_id = vim.fn.jobstart(COMMAND, {
             cwd = vim.fn.getcwd(),
-            env = { [utils.__WORKER_ID_ENV_VARIABLE] = worker_id },
+            env = { [data.__WORKER_ID_ENV_VARIABLE] = worker_id },
             on_stdout = utils.__get_stream_reader(string.format('[stdout][%d]', worker_id)),
             on_stderr = utils.__get_stream_reader(string.format('[stderr][%d]', worker_id)),
             on_exit = function(j, code, event)
@@ -49,7 +64,7 @@ M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
 
         -- TODO handle properly
         if job_id <= 0 then
-            utils.__log('failed to start job')
+            data.__log('failed to start job')
             return nil
         end
 
@@ -65,8 +80,8 @@ M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
     -- start reading outputs and populate db
     local writer = BufferedWriter:new(database.__get_db(), buffer_size)
     for _, worker_id in pairs(worker_ids) do
-        local path = utils.__get_worker_output_file(worker_id)
-        local worker_output = utils.__read_payload(path)
+        local path = data.__get_worker_output_file(worker_id)
+        local worker_output = data.__read_payload(path)
 
         for _, entry in ipairs(worker_output) do
             writer:add_to_buffer(entry.table_name, entry.row)
@@ -75,17 +90,16 @@ M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
 
         local removed, err = pcall(vim.fs.rm, path)
         if not removed then
-            main_utils.__log('failed to remove: ' .. path .. ' error: ' .. err)
+            main_utils.__log('failed to remove: ' .. path .. ' error: ' .. err, vim.log.levels.DEBUG)
         end
     end
 
     writer:flush()
     main_utils.__log('creating indexes')
     database.__create_indexes()
-
-    -- TODO seconds elapsed and parallelism level
+    local elapsed = os.difftime(os.time(), start)
     main_utils.__log(
-        string.format('processed %d/%d with %d parallel workers in %d seconds', processed, #files, parallelism, 42)
+        string.format('processed %d/%d with %d parallel workers in %d seconds', processed, #files, parallelism, elapsed)
     )
 end
 

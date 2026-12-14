@@ -111,4 +111,22 @@ M.__batch = function(entries, batch_count)
     return M.__group(entries, #entries / batch_count)
 end
 
+M.__open_file = function(path, mode, callback)
+    local file, err = io.open(path, mode)
+
+    if not file then
+        error('could not open file ' .. path .. ' error: ' .. err)
+        return
+    end
+
+    local result = callback(file)
+
+    -- make sure file is closed
+    pcall(function()
+        file:close()
+    end, nil)
+
+    return result
+end
+
 return M
