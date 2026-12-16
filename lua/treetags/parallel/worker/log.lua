@@ -1,6 +1,7 @@
 -- AGENT TODO workers must log info only into a file
 -- do not pollute stdout \ stderr
 
+-- TODO add test to not commit this stuff enabled by mistake
 vim.g.treetags_worker_logging = false
 
 local get_worker_log_file = function(worker_id)

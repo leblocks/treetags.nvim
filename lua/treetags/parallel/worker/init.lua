@@ -27,28 +27,12 @@ end
 
 local worker_output = {}
 
-
-local finished = false
-utils.__scheduled_iteration(worker_input.files, function(count, file, files)
-     local definitions = parse.__parse_file(file.path, file.id, worker_input.kinds_filter, logger)
-     for i = 1, #definitions do
-         worker_output[#worker_output + 1] = definitions[i]
-     end
-
-     if count == #files then
-      finished = true
-     end
-end)
-
--- TODO timeout
-vim.wait(10000, function() return finished end)
-
--- for _, file in ipairs(worker_input.files) do
---     local definitions = parse.__parse_file(file.path, file.id, worker_input.kinds_filter, logger)
---     for i = 1, #definitions do
---         worker_output[#worker_output + 1] = definitions[i]
---     end
--- end
+for _, file in ipairs(worker_input.files) do
+    local definitions = parse.__parse_file(file.path, file.id, worker_input.kinds_filter, logger)
+    for i = 1, #definitions do
+        worker_output[#worker_output + 1] = definitions[i]
+    end
+end
 
 local worker_output_path = data.__get_worker_output_file(worker_id)
 data.__write_payload(worker_output_path, worker_output)
