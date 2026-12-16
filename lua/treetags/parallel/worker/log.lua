@@ -1,7 +1,7 @@
 -- AGENT TODO workers must log info only into a file
 -- do not pollute stdout \ stderr
 
-vim.g.treetags_worker_logging = true
+vim.g.treetags_worker_logging = false
 
 local get_worker_log_file = function(worker_id)
     local file_name = string.format('treetags_worker_%d.log', worker_id)

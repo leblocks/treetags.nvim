@@ -5,8 +5,6 @@ local parse = require('treetags.parse')
 local utils = require('treetags.parallel.utils')
 local data = require('treetags.parallel.worker.io')
 
-vim.g.treetags_debug_level = vim.log.levels.TRACE
-
 local M = {}
 
 local COMMAND = {
@@ -25,11 +23,10 @@ local COMMAND = {
 M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
     local start = os.time()
     local files = parse.__get_source_files(extensions)
+    table.sort(files, function(a, b) return a > b end)
     local file_batches = main_utils.__batch(files, parallelism)
 
     main_utils.__log('dropping database')
-
-    -- TODO support here incremental argument (dropping only part of the files)
     database.__drop_db()
 
     local db = database.__get_db()
@@ -48,18 +45,21 @@ M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
         local worker_input_file = data.__get_worker_input_file(worker_id)
         data.__write_payload(worker_input_file, worker_input)
 
+        local on_exit = function(j, code, event)
+            main_utils.__log(string.format('finished parsing %d files ', #file_batch))
+            main_utils.__log(
+                string.format('[worker finished job=%d code=%d event=%s]', j, code, tostring(event)),
+                '',
+                vim.log.levels.DEBUG
+            )
+        end
+
         local job_id = vim.fn.jobstart(COMMAND, {
             cwd = vim.fn.getcwd(),
             env = { [data.__WORKER_ID_ENV_VARIABLE] = worker_id },
             on_stdout = utils.__get_stream_reader(string.format('[stdout][%d]', worker_id)),
             on_stderr = utils.__get_stream_reader(string.format('[stderr][%d]', worker_id)),
-            on_exit = function(j, code, event)
-                main_utils.__log(
-                    string.format('[worker finished job=%d code=%d event=%s]', j, code, tostring(event)),
-                    '',
-                    vim.log.levels.DEBUG
-                )
-            end,
+            on_exit = on_exit,
         })
 
         -- TODO handle properly
@@ -79,7 +79,7 @@ M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
     local processed = 0
     -- start reading outputs and populate db
     local writer = BufferedWriter:new(database.__get_db(), buffer_size)
-    for _, worker_id in pairs(worker_ids) do
+    for _, worker_id in ipairs(worker_ids) do
         local path = data.__get_worker_output_file(worker_id)
         local worker_output = data.__read_payload(path)
 
@@ -99,7 +99,8 @@ M.__parse = function(parallelism, buffer_size, kinds_filter, extensions)
     database.__create_indexes()
     local elapsed = os.difftime(os.time(), start)
     main_utils.__log(
-        string.format('processed %d/%d with %d parallel workers in %d seconds', processed, #files, parallelism, elapsed)
+        string.format('processed %d definitions in %d files with %d parallel workers in %d seconds', processed, #files,
+            parallelism, elapsed)
     )
 end
 

@@ -1,5 +1,4 @@
 local utils = require('treetags.main.utils')
-local database = require('treetags.database')
 local history = require('treetags.parse.history')
 local parse_utils = require('treetags.parse.utils')
 
@@ -61,85 +60,64 @@ end
 -- do not try to parse files that already failed parser lookup
 local failed_extensions = {}
 
-M.__parse_tree = function(file_path, callback, buffered_writer)
+-- TODO fix tests after change
+M.__parse_tree = function(file_path, logger, callback)
     local parser_name = M.__get_parser_name(file_path)
     local extension = vim.fs.ext(file_path)
 
     if utils.__contains(failed_extensions, extension) then
-        utils.__log('skipping file extension: ' .. extension, nil, vim.log.levels.TRACE)
+        logger('skipping file extension: ' .. extension)
         return
     end
 
     if not parser_name then
-        utils.__log('error finding parser name for file: ' .. file_path, nil, vim.log.levels.DEBUG)
+        logger('error finding parser name for file: ' .. file_path)
         table.insert(failed_extensions, extension)
         return
     end
 
     if not vim.treesitter.language.add(parser_name) then
-        utils.__log(
-            'error loading parser for parser_name: ' .. parser_name .. ' file: ' .. file_path,
-            nil,
-            vim.log.levels.DEBUG
-        )
+        logger('error loading parser for parser_name: ' .. parser_name .. ' file: ' .. file_path)
         table.insert(failed_extensions, extension)
-        return
-    end
-
-    -- open file and add it to db only after finding correct parser
-    local file, err = io.open(file_path, 'r')
-
-    if not file then
-        utils.__log('error opening ' .. file_path .. ' error: ' .. err, nil, vim.log.levels.DEBUG)
-        return
-    end
-
-    local db = database.__get_db()
-    local _, id = db:insert('files', { path = vim.fs.normalize(file_path) })
-    local file_content = file:read('*a')
-    local parser = vim.treesitter.get_string_parser(file_content, parser_name, { error = false })
-
-    if not parser then
-        utils.__log(
-            'error finding parser for file: ' .. file_path .. ' parser_name: ' .. parser_name,
-            nil,
-            vim.log.levels.DEBUG
-        )
-        table.insert(failed_extensions, extension)
-        file:close()
         return
     end
 
     local query = vim.treesitter.query.get(parser_name, 'locals')
-
     if not query then
-        utils.__log(
-            'error finding query for file: ' .. file_path .. ' parser_name: ' .. parser_name,
-            nil,
-            vim.log.levels.DEBUG
-        )
+        logger('error finding query for file: ' .. file_path .. ' parser_name: ' .. parser_name)
         table.insert(failed_extensions, extension)
-        file:close()
         return
     end
 
+    local file_content = utils.__open_file(file_path, 'r', function(f)
+        return f:read('*a')
+    end)
+
+    local parser = vim.treesitter.get_string_parser(file_content, parser_name, { error = false })
+
+    if not parser then
+        logger('error finding parser for file: ' .. file_path .. ' parser_name: ' .. parser_name)
+        return
+    end
+
+    -- force sync parsing to not get partially parsed trees
+    vim.g._ts_force_sync_parsing = true
     parser:parse(false, function(_, trees)
         if not trees then
             return
         end
 
         parser:for_each_tree(function(tree, _)
-            callback(tree, query, parser_name, id, file_content, buffered_writer)
+            callback(tree, query, file_content)
         end)
     end)
-
-    file:close()
 end
 
-M.__parse_file = function(file_path, filtered_kinds, buffered_writer)
+M.__parse_file = function(file_path, file_id, filtered_kinds, logger)
     local should_skip_kinds_check = filtered_kinds == nil or #filtered_kinds == 0
+    local results = {}
 
-    M.__parse_tree(file_path, function(tree, query, _, path_id, file_content, b_wr)
+    M.__parse_tree(file_path, logger, function(tree, query, file_content)
         local root = tree:root()
         local visited = {}
         for id, node, _, _ in query:iter_captures(root, file_content, 0, -1) do
@@ -152,8 +130,8 @@ M.__parse_file = function(file_path, filtered_kinds, buffered_writer)
                 end
 
                 if not should_skip_kinds_check then
-                    for _, filtered in ipairs(filtered_kinds) do
-                        if kind == filtered then
+                    for i = 0, #filtered_kinds do
+                        if kind == filtered_kinds[i] then
                             goto continue
                         end
                     end
@@ -174,17 +152,21 @@ M.__parse_file = function(file_path, filtered_kinds, buffered_writer)
                     name = '"' .. name .. '"'
                 end
 
-                b_wr:add_to_buffer('definitions', {
-                    path_id = path_id,
-                    kind = kind,
-                    name = name,
-                    row = row + 1,
-                    column = col + 1,
-                })
+                results[#results + 1] = {
+                    table_name = 'definitions',
+                    row = {
+                        path_id = file_id,
+                        kind = kind,
+                        name = name,
+                        row = row + 1,
+                        column = col + 1,
+                    },
+                }
             end
             ::continue::
         end
-    end, buffered_writer)
+    end)
+    return results
 end
 
 return M

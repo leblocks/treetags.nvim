@@ -21,20 +21,15 @@
 ---@field id number
 ---@field path string
 
-local BufferedWriter = require('treetags.database.buffer')
 local database = require('treetags.database')
 local database_utils = require('treetags.database.utils')
-local history = require('treetags.parse.history')
-local parse = require('treetags.parse')
-local parse_utils = require('treetags.parse.utils')
 local query = require('treetags.database.query')
-local utils = require('treetags.main.utils')
 local parallel = require('treetags.parallel')
 
 local M = {}
 
 vim.g.treetags_processing = false
-vim.g.treetags_debug_level = vim.log.levels.INFO
+vim.g.treetags_debug_level = vim.log.levels.TRACE
 
 ---Clear and asynchronously rebuild the definition index for the current working directory.
 ---@param params? TreetagsDatabaseInitParams
@@ -43,84 +38,9 @@ M.__init_database = function(params)
     params = params or {}
     local extensions = params.extensions or {}
     local kinds_filter = params.kinds_filter or {}
-    local buffer_size = params.buffer_size or 1000
-    local incremental = params.incremental or false
-    local paths = params.paths or {}
+    local buffer_size = params.buffer_size or 5000
     local parallelism = params.parallelism or 1
-
-    local start = os.time()
-    local counter = 0
-    local writer = BufferedWriter:new(database.__get_db(), buffer_size)
-    local last_commit = history.__get_last_parsed_commit()
-
-    local files = {}
-
-    -- split into parallelism
-    if parallelism > 1 then
-        -- TODO see if we need to wait here somehow
-        parallel.__parse(parallelism, buffer_size, kinds_filter, extensions)
-        return
-    end
-
-    if #paths > 0 then
-        -- normalize input
-        for _, path in ipairs(paths) do
-            table.insert(files, vim.fs.normalize(path))
-        end
-
-        utils.__scheduled_iteration(files, function(_, file, _)
-            utils.__log('dropping ' .. file, '', vim.log.levels.DEBUG)
-            database.__drop_by_path(file)
-        end)
-    elseif incremental and last_commit ~= '' then
-        -- do not drop by file name if there is no history
-        -- in that case __get_changed_source_files will return all files
-        local changed_files = parse.__get_changed_source_files(nil, extensions)
-        utils.__scheduled_iteration(changed_files, function(_, file, _)
-            utils.__log('dropping ' .. file, '', vim.log.levels.DEBUG)
-            database.__drop_by_path(file)
-        end)
-
-        -- 'd' filter out files that were deleted
-        -- so we won't try to reparse those
-        files = parse.__get_changed_source_files('d', extensions)
-    else
-        files = parse.__get_source_files(extensions)
-        utils.__log('dropping whole database')
-        database.__drop_db()
-    end
-
-    local finish = function()
-        writer:flush()
-        utils.__log('creating indexes')
-        database.__create_indexes()
-        -- store new entry in parsing history
-        local current_commit = parse_utils.__get_commit_hash()
-        history.__add_parse_history_entry(current_commit)
-
-        local elapsed = os.difftime(os.time(), start)
-        utils.__log('finished processing files ' .. elapsed .. 's elapsed')
-
-        vim.g.treetags_processing = false
-    end
-
-    if #files == 0 then
-        finish()
-        return
-    end
-
-    utils.__scheduled_iteration(files, function(_, item, items)
-        parse.__parse_file(item, kinds_filter, writer)
-        counter = counter + 1
-
-        if counter % 100 == 0 then
-            utils.__log(string.format('processed %s/%s of files', counter, #items), '')
-        end
-
-        if counter == #items then
-            finish()
-        end
-    end)
+    parallel.__parse(parallelism, buffer_size, kinds_filter, extensions)
 end
 
 ---Return all indexed definitions.
