@@ -74,8 +74,6 @@ M.__contains = function(entries, entry)
     return false
 end
 
--- TODO pull tests from different branch
--- AGENT TODO documentation
 M.__group = function(entries, length)
     if entries == nil or #entries == 0 then
         return {}
