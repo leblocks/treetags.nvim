@@ -15,6 +15,7 @@ function BufferedWriter:new(db, buffer_size)
         db = db,
         buffer = {},
         current_size = 0,
+        total_written = 0,
         buffer_size = buffer_size or 100,
     }
 
@@ -27,6 +28,7 @@ end
 function BufferedWriter:write_buffer_to_db()
     for table_name, entries in pairs(self.buffer) do
         self.db:insert(table_name, entries)
+        self.total_written = self.total_written + #entries
     end
 
     self.buffer = {}

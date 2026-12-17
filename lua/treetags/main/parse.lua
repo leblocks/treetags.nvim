@@ -34,8 +34,6 @@ end
 ---@param params? TreetagsDatabaseInitParams
 M.__init_database = function(params)
     vim.g.treetags_processing = true
-    -- TODO is it needed?
-    -- vim.g._ts_force_sync_parsing = true
     params = params or {}
     local extensions = params.extensions or {}
     local kinds_filter = params.kinds_filter or {}
@@ -79,10 +77,9 @@ M.__init_database = function(params)
         history.__add_parse_history_entry(current_commit)
 
         local elapsed = os.difftime(os.time(), start)
-        utils.__log('finished processing files ' .. elapsed .. 's elapsed')
+        utils.__log(string.format("found %d definitions in %d's elapsed", writer.total_written, elapsed))
 
         vim.g.treetags_processing = false
-        vim.g._ts_force_sync_parsing = false
     end
 
     if #files == 0 then
