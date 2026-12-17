@@ -86,6 +86,18 @@ M.__parse_tree = function(file_path, callback, buffered_writer)
         return
     end
 
+    local query = vim.treesitter.query.get(parser_name, 'locals')
+
+    if not query then
+        utils.__log(
+            'error finding query for file: ' .. file_path .. ' parser_name: ' .. parser_name,
+            nil,
+            vim.log.levels.DEBUG
+        )
+        table.insert(failed_extensions, extension)
+        return
+    end
+
     -- open file and add it to db only after finding correct parser
     local file, err = io.open(file_path, 'r')
 
@@ -97,6 +109,7 @@ M.__parse_tree = function(file_path, callback, buffered_writer)
     local db = database.__get_db()
     local _, id = db:insert('files', { path = vim.fs.normalize(file_path) })
     local file_content = file:read('*a')
+    file:close()
     local parser = vim.treesitter.get_string_parser(file_content, parser_name, { error = false })
 
     if not parser then
@@ -105,21 +118,6 @@ M.__parse_tree = function(file_path, callback, buffered_writer)
             nil,
             vim.log.levels.DEBUG
         )
-        table.insert(failed_extensions, extension)
-        file:close()
-        return
-    end
-
-    local query = vim.treesitter.query.get(parser_name, 'locals')
-
-    if not query then
-        utils.__log(
-            'error finding query for file: ' .. file_path .. ' parser_name: ' .. parser_name,
-            nil,
-            vim.log.levels.DEBUG
-        )
-        table.insert(failed_extensions, extension)
-        file:close()
         return
     end
 
@@ -132,8 +130,6 @@ M.__parse_tree = function(file_path, callback, buffered_writer)
             callback(tree, query, parser_name, id, file_content, buffered_writer)
         end)
     end)
-
-    file:close()
 end
 
 M.__parse_file = function(file_path, filtered_kinds, buffered_writer)
