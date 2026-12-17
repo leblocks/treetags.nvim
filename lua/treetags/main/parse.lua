@@ -94,7 +94,7 @@ M.__init_database = function(params)
         parse.__parse_file(item, kinds_filter, writer)
 
         if counter % 100 == 0 then
-            utils.__log(string.format('processed %s/%s of files', counter, #items), '')
+            utils.__log(string.format('processed %s/%s of files', counter, #items))
         end
 
         if counter == #items then
