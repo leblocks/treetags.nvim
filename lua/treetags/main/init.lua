@@ -19,14 +19,9 @@
 ---@field id number
 ---@field path string
 
-local BufferedWriter = require('treetags.database.buffer')
 local database = require('treetags.database')
 local database_utils = require('treetags.database.utils')
-local history = require('treetags.parse.history')
-local parse = require('treetags.parse')
-local parse_utils = require('treetags.parse.utils')
 local query = require('treetags.database.query')
-local utils = require('treetags.main.utils')
 
 local M = {}
 
