@@ -43,6 +43,7 @@ function TelescopePickerBuilder:new_table()
     return function(opts)
         local pickers = require('telescope.pickers')
         local finders = require('telescope.finders')
+        local actions = require('telescope.actions')
         local conf = require('telescope.config').values
         opts = opts or {}
         pickers
@@ -64,6 +65,16 @@ function TelescopePickerBuilder:new_table()
                 }),
                 previewer = conf.file_previewer(opts),
                 sorter = conf.generic_sorter(opts),
+                on_complete = {
+                    function(picker)
+                        -- run this method only once, so it won't fire in
+                        -- case when user filtering manually and getting one match
+                        picker:clear_completion_callbacks()
+                        if picker.manager.linked_states.size == 1 then
+                            actions.select_default(picker.prompt_bufnr)
+                        end
+                    end,
+                },
             })
             :find()
     end

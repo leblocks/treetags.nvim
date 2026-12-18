@@ -25,6 +25,7 @@ function FzfLuaPickerBuilder:new()
         fzf_opts = {
             ['--wrap'] = false,
             ['--multi'] = true,
+            ['--select-1'] = true,
         },
         actions = nil,
         query = nil,
