@@ -33,7 +33,6 @@ end
 
 ---@param params? TreetagsDatabaseInitParams
 M.__init_database = function(params)
-    vim.g.treetags_processing = true
     params = params or {}
     local extensions = params.extensions or {}
     local kinds_filter = params.kinds_filter or {}
@@ -44,7 +43,6 @@ M.__init_database = function(params)
     local start = os.time()
     local writer = BufferedWriter:new(database.__get_db(), buffer_size)
     local last_commit = history.__get_last_parsed_commit()
-
     local files = {}
 
     if #paths > 0 then
@@ -72,14 +70,17 @@ M.__init_database = function(params)
         writer:flush()
         utils.__log('creating indexes')
         database.__create_indexes()
+
         -- store new entry in parsing history
         local current_commit = parse_utils.__get_commit_hash()
         history.__add_parse_history_entry(current_commit)
 
         local elapsed = os.difftime(os.time(), start)
-        utils.__log(string.format("found %d definitions in %d's elapsed", writer.total_written, elapsed))
+
+        utils.__log(string.format('found %d definitions in %d seconds', writer.total_written, elapsed))
 
         vim.g.treetags_processing = false
+        vim.g._ts_force_sync_parsing = false
     end
 
     if #files == 0 then
@@ -87,11 +88,13 @@ M.__init_database = function(params)
         return
     end
 
+    vim.g.treetags_processing = true
+    vim.g._ts_force_sync_parsing = true
     utils.__scheduled_iteration(files, function(counter, item, items)
         parse.__parse_file(item, kinds_filter, writer)
 
         if counter % 100 == 0 then
-            utils.__log(string.format('processed %s/%s of files', counter, #items))
+            utils.__log(string.format('processed %d/%d files', counter, #items))
         end
 
         if counter == #items then
