@@ -43,6 +43,7 @@ function TelescopePickerBuilder:new_table()
     return function(opts)
         local pickers = require('telescope.pickers')
         local finders = require('telescope.finders')
+        local actions = require('telescope.actions')
         local conf = require('telescope.config').values
         opts = opts or {}
         pickers
@@ -64,6 +65,24 @@ function TelescopePickerBuilder:new_table()
                 }),
                 previewer = conf.file_previewer(opts),
                 sorter = conf.generic_sorter(opts),
+                on_complete = { function(picker)
+                    local count = 0
+                    for _ in picker.manager:iter() do
+                        count = count + 1
+                        if count > 1 then
+                            return
+                        end
+                    end
+
+                    if count == 1 then
+                        picker:clear_completion_callbacks()
+                        vim.schedule(function()
+                            if vim.api.nvim_buf_is_valid(picker.prompt_bufnr) then
+                                actions.select_default(picker.prompt_bufnr)
+                            end
+                        end)
+                    end
+                end },
             })
             :find()
     end
