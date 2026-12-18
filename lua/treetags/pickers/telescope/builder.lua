@@ -65,24 +65,16 @@ function TelescopePickerBuilder:new_table()
                 }),
                 previewer = conf.file_previewer(opts),
                 sorter = conf.generic_sorter(opts),
-                on_complete = { function(picker)
-                    local count = 0
-                    for _ in picker.manager:iter() do
-                        count = count + 1
-                        if count > 1 then
-                            return
-                        end
-                    end
-
-                    if count == 1 then
+                on_complete = {
+                    function(picker)
+                        -- run this method only once, so it won't fire in
+                        -- case when user filtering manually and getting one match
                         picker:clear_completion_callbacks()
-                        vim.schedule(function()
-                            if vim.api.nvim_buf_is_valid(picker.prompt_bufnr) then
-                                actions.select_default(picker.prompt_bufnr)
-                            end
-                        end)
-                    end
-                end },
+                        if picker.manager.linked_states.size == 1 then
+                            actions.select_default(picker.prompt_bufnr)
+                        end
+                    end,
+                },
             })
             :find()
     end
