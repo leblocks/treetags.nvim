@@ -63,7 +63,7 @@ function TelescopePickerBuilder:new_table()
                         }
                     end,
                 }),
-                previewer = conf.file_previewer(opts),
+                previewer = conf.grep_previewer(opts),
                 sorter = conf.generic_sorter(opts),
                 on_complete = {
                     function(picker)
@@ -108,7 +108,7 @@ function TelescopePickerBuilder:new_dynamic()
                         }
                     end,
                 }),
-                previewer = conf.file_previewer(opts),
+                previewer = conf.grep_previewer(opts),
                 sorter = conf.generic_sorter(opts),
             })
             :find()
