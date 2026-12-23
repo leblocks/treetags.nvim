@@ -57,7 +57,7 @@ function TelescopePickerBuilder:new_table()
                             display = function(tbl)
                                 return self.formatter(tbl.value)
                             end,
-                            ordinal = entry.name,
+                            ordinal = string.format(':%s %s', entry.kind, entry.name),
                             path = entry.path,
                             lnum = entry.row,
                         }
